@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRIV Clássico - Retrô</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+body {
+background: radial-gradient(circle at center, #7b2cbf 0%, #3c096c 60%, #10002b 100%);
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+color: #fff;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 15px;
+}
+header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+width: 100%;
+max-width: 1040px;
+margin-bottom: 12px;
+background: rgba(0,0,0,0.35);
+padding: 10px 20px;
+border-radius: 16px;
+border: 2px solid rgba(255,255,255,0.15);
+}
+.logo {
+font-size: 36px;
+font-weight: 900;
+letter-spacing: 3px;
+background: linear-gradient(180deg, #ffe600 0%, #ff7b00 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+filter: drop-shadow(0 3px 0 #7a2800);
+}
+.subtitle { font-size: 13px; color: #e0aaff; }
+.grid-container {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+gap: 10px;
+width: 100%;
+max-width: 1040px;
+background: rgba(255,255,255,0.08);
+padding: 14px;
+border-radius: 18px;
+border: 3px solid rgba(255,255,255,0.2);
+box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+}
+.tile {
+aspect-ratio: 1 / 1;
+border-radius: 14px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+position: relative;
+transition: transform 0.15s ease, box-shadow 0.15s ease;
+border: 3px solid rgba(255,255,255,0.45);
+box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+text-align: center;
+padding: 4px;
+}
+.tile:hover {
+transform: scale(1.12);
+z-index: 10;
+border-color: #ffe600;
+box-shadow: 0 0 18px #ffe600;
+}
+.tile .icon { font-size: 32px; line-height: 1.1; }
+.tile .name {
+font-size: 10px;
+font-weight: 800;
+margin-top: 4px;
+text-shadow: 1px 1px 2px #000;
+line-height: 1.1;
+}
+.playable-badge {
+position: absolute;
+top: -6px;
+right: -6px;
+background: #00f5d4;
+color: #000;
+font-size: 9px;
+font-weight: 900;
+padding: 2px 5px;
+border-radius: 8px;
+border: 2px solid #000;
+}
+#gameModal {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(10, 0, 25, 0.92);
+z-index: 100;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 15px;
+}
+.modal-header {
+width: 100%;
+max-width: 820px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 10px;
+background: #240046;
+padding: 10px 16px;
+border-radius: 12px;
+border: 2px solid #9d4edd;
+}
+.modal-title { font-size: 20px; font-weight: 800; color: #ffbe0b; }
+.btn {
+background: #ff006e;
+color: #fff;
+border: none;
+padding: 8px 14px;
+border-radius: 8px;
+font-weight: 800;
+cursor: pointer;
+font-size: 13px;
+margin-left: 6px;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn-secondary { background: #3a86ff; }
+canvas {
+background: #14141f;
+border: 4px solid #ffbe0b;
+border-radius: 12px;
+box-shadow: 0 0 30px rgba(0,0,0,0.8);
+max-width: 100%;
+}
+.controls-bar {
+margin-top: 10px;
+background: rgba(255,255,255,0.1);
+padding: 8px 16px;
+border-radius: 10px;
+font-size: 13px;
+text-align: center;
+max-width: 820px;
+width: 100%;
+}
+.hub{display:inline-block;margin:4px 6px 4px 0;padding:8px 14px;background:#3a86ff;color:#fff;border-radius:8px;font-weight:800;font-size:13px;text-decoration:none}
+.hub:hover{filter:brightness(1.2)}
+#swfBox { display:none; width:100%; max-width:820px; height:min(62vh,520px); background:#000; border:4px solid #ffbe0b; border-radius:12px; overflow:hidden; }
+#gamepad { display:none; justify-content:space-between; align-items:center; width:100%; max-width:820px; margin-top:8px; padding:8px; background:rgba(255,255,255,0.08); border-radius:14px; }
+.dpad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,48px); gap:4px; }
+.acoes { display:grid; grid-template-columns:repeat(2,58px); gap:8px; }
+.btn-ctrl { background:rgba(255,255,255,0.2); border:2px solid rgba(255,255,255,0.5); color:#fff; font-weight:800; border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; }
+.btn-ctrl.ativo { background:#ffcc00; color:#333; border-color:#ffcc00; }
+.btn-acao { height:58px; border-radius:50%; }
+.btn-esp { grid-column:span 2; height:40px; font-size:13px; }
+.vazio { visibility:hidden; }
+</style>
+<script>
+window.RufflePlayer = window.RufflePlayer || {};
+window.RufflePlayer.config = { autoplay: "on", unmuteOverlay: "hidden", splashScreen: false, quality: "high" };
+</script>
+<script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+</head>
+<body>
+
+<header>
+<div>
+<div class="logo">FRIV</div>
+<div class="subtitle">Clássicos Retrô — Clique nos jogos marcados com <b>JOGAR</b></div>
+</div>
+<div style="text-align:right; font-size:12px; color:#ffd166;">
+Agora com <b>7 jogos originais</b> em Flash<br>+ jogos próprios para 2 jogadores!
+</div>
+</header>
+
+<div class="grid-container" id="grid"></div>
+
+<div class="grid-container" style="margin-top:14px;display:block">
+<div style="font-weight:800;color:#ffd166;margin-bottom:8px">🌐 Sites oficiais de jogos (abrem em outra aba)</div>
+<a class="hub" href="https://www.flipline.com" target="_blank" rel="noopener">Flipline (Papa Louie)</a>
+<a class="hub" href="https://www.coolmathgames.com" target="_blank" rel="noopener">Coolmath Games</a>
+<a class="hub" href="https://armorgames.com" target="_blank" rel="noopener">Armor Games</a>
+<a class="hub" href="https://www.crazygames.com" target="_blank" rel="noopener">CrazyGames</a>
+<a class="hub" href="https://poki.com" target="_blank" rel="noopener">Poki</a>
+<a class="hub" href="https://www.friv.com" target="_blank" rel="noopener">Friv.com</a>
+</div>
+
+<div id="gameModal">
+<div class="modal-header">
+<div class="modal-title" id="modalTitle">Jogo</div>
+<div>
+<button class="btn btn-secondary" id="padBtn" style="display:none" onclick="togglePad()">🎮 Controles</button>
+<button class="btn btn-secondary" onclick="restartCurrentGame()">Reiniciar Fase</button>
+<button class="btn" onclick="closeGame()">Voltar ao Menu</button>
+</div>
+</div>
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+<div id="swfBox"></div>
+<div id="gamepad">
+<div class="dpad">
+<div class="vazio"></div><div class="btn-ctrl" data-k="ArrowUp" data-c="38">▲</div><div class="vazio"></div>
+<div class="btn-ctrl" data-k="ArrowLeft" data-c="37">◀</div><div class="vazio"></div><div class="btn-ctrl" data-k="ArrowRight" data-c="39">▶</div>
+<div class="vazio"></div><div class="btn-ctrl" data-k="ArrowDown" data-c="40">▼</div><div class="vazio"></div>
+</div>
+<div class="acoes">
+<div class="btn-ctrl btn-acao" data-k="z" data-c="90">Z</div>
+<div class="btn-ctrl btn-acao" data-k="x" data-c="88">X</div>
+<div class="btn-ctrl btn-esp" data-k=" " data-c="32">ESPAÇO</div>
+<div class="btn-ctrl btn-esp" data-k="Enter" data-c="13">ENTER</div>
+</div>
+</div>
+<div class="controls-bar" id="controlsInfo"></div>
+</div>
+
+<script>
+const gamesList = [
+{ id: 'swf-bloxorz', name: 'Bloxorz', icon: '🧊🕳️', color: 'linear-gradient(135deg,#5e60ce,#3a0ca3)', playable: true, swf: 'jogos/bloxorz.swf', info: '<b>Setas</b> movem o bloco. Se algo não responder, teste <b>Espaço</b>.' },
+{ id: 'swf-badice', name: 'Bad Ice Cream', icon: '🍦🧊', color: 'linear-gradient(135deg,#ff70a6,#4cc9f0)', playable: true, swf: 'jogos/badicecream.swf', info: '<b>Setas</b> movem o sorvete. <b>Espaço</b> cria/quebra blocos de gelo. Veja no menu do jogo se há modo para 2.' },
+{ id: 'swf-fireforest', name: 'Fireboy & Watergirl: Floresta', icon: '🔥💧🌲', color: 'linear-gradient(135deg,#e63946,#1d3557)', playable: true, swf: 'jogos/fireboy-forest.swf', info: '🔥 Fireboy: <b>Setas</b> &nbsp;|&nbsp; 💧 Watergirl: <b>A W D</b>' },
+{ id: 'swf-fancypants', name: 'Fancy Pants World', icon: '🏃‍♂️🟧', color: 'linear-gradient(135deg,#fb8500,#e85d04)', playable: true, swf: 'jogos/fancypants.swf', info: '<b>Setas</b> para correr e pular (↓ desliza). Teste <b>Espaço</b>, <b>Z</b>, <b>X</b> para outras ações.' },
+{ id: 'swf-snailbob', name: 'Snail Bob', icon: '🐌🌿', color: 'linear-gradient(135deg,#6a994e,#386641)', playable: true, swf: 'jogos/snailbob.swf', info: 'Use o <b>mouse</b>: clique no Bob para ele parar/andar e nos botões do cenário.' },
+{ id: 'swf-truck', name: 'Truck Loader 4', icon: '🚛📦', color: 'linear-gradient(135deg,#ffb703,#023047)', playable: true, swf: 'jogos/truckloader4.swf', info: '<b>Setas</b> dirigem. Teste <b>Espaço</b>, <b>Z</b>, <b>X</b> para as ações.' },
+{ id: 'swf-minidash', name: 'Mini Dash Original', icon: '🟡⚙️', color: 'linear-gradient(135deg,#ffbe0b,#fb5607)', playable: true, swf: 'jogos/minidash-original.swf', info: '<b>Setas</b> para mover e pular. Esse arquivo é grande, aguarde o carregamento.' },
+{ id: 'minidash', name: 'Mini Dash (Mini)', icon: '🟡⚙️', color: 'linear-gradient(135deg,#ffbe0b,#fb5607)', playable: true },
+{ id: 'firewater', name: 'Fireboy & Watergirl (Mini)', icon: '🔥💧', color: 'linear-gradient(135deg,#e63946,#1d3557)', playable: true },
+{ id: 'hardest', name: 'Jogo + Difícil', icon: '🟥🔵', color: 'linear-gradient(135deg,#d90429,#2b2d42)', playable: true },
+{ id: 'snake', name: 'Cobrinha Neon', icon: '🐍🍎', color: 'linear-gradient(135deg,#2b9348,#007f5f)', playable: true },
+{ id: 'breakout', name: 'Quebra Blocos', icon: '🧱⚡', color: 'linear-gradient(135deg,#f77f00,#d62828)', playable: true },
+{ id: 'flappy', name: 'Flappy Friv', icon: '🐤🚀', color: 'linear-gradient(135deg,#4cc9f0,#4361ee)', playable: true },
+{ id: 'pong', name: 'Pong Neon', icon: '🏓💡', color: 'linear-gradient(135deg,#7209b7,#3a0ca3)', playable: true },
+{ id: 'invaders', name: 'Invasores', icon: '👾🚀', color: 'linear-gradient(135deg,#2d6a4f,#081c15)', playable: true },
+{ id: 'memory', name: 'Memória', icon: '🃏🧠', color: 'linear-gradient(135deg,#f72585,#b5179e)', playable: true },
+{ id: 'mole', name: 'Acerte a Toupeira', icon: '🔨🐹', color: 'linear-gradient(135deg,#bc6c25,#606c38)', playable: true },
+{ id: 'papalouie', name: 'Papa Louie', icon: '🍕👨‍🍳', color: '#e76f51', playable: false },
+{ id: 'redball', name: 'Red Ball', icon: '🔴😄', color: '#d62828', playable: false },
+{ id: 'cactus', name: 'Cactus McCoy', icon: '🌵🤠', color: '#bc6c25', playable: false },
+{ id: 'electric', name: 'Electric Man', icon: '⚡🥷', color: '#3a0ca3', playable: false },
+{ id: 'raftwars', name: 'Raft Wars', icon: '🚤🎾', color: '#0096c7', playable: false },
+{ id: 'wheely', name: 'Wheely', icon: '🚗❤️', color: '#ef233c', playable: false },
+{ id: 'ageofwar', name: 'Age of War', icon: '⚔️🦖', color: '#7f4f24', playable: false },
+{ id: 'hobo', name: 'Hobo', icon: '👊😠', color: '#582f0e', playable: false },
+{ id: 'vex', name: 'Vex Parkour', icon: '🤸‍♂️⚙️', color: '#495057', playable: false },
+{ id: 'motox3m', name: 'Moto X3M', icon: '🏍️🔥', color: '#f94144', playable: false },
+{ id: 'kingdom', name: 'Kingdom Rush', icon: '🏰🏹', color: '#43aa8b', playable: false },
+{ id: 'bombit', name: 'Bomb It', icon: '💣🤖', color: '#f3722c', playable: false },
+{ id: '3pandas', name: '3 Pandas', icon: '🐼🎋', color: '#2a9d8f', playable: false },
+{ id: 'jacksmith', name: 'Jacksmith', icon: '⚒️🛡️', color: '#9c6644', playable: false },
+{ id: 'money', name: 'Money Movers', icon: '💰👮', color: '#577590', playable: false }
+];
+
+const grid = document.getElementById('grid');
+gamesList.forEach(g => {
+const div = document.createElement('div');
+div.className = 'tile';
+div.style.background = g.color;
+div.innerHTML = (g.playable ? '<span class="playable-badge">JOGAR</span>' : '<span class="playable-badge" style="background:#ffd166">SITE</span>') +
+'<div class="icon">' + g.icon + '</div>' +
+'<div class="name">' + g.name + '</div>';
+div.onclick = () => openGame(g);
+grid.appendChild(div);
+});
+
+const modal = document.getElementById('gameModal');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const modalTitle = document.getElementById('modalTitle');
+const controlsInfo = document.getElementById('controlsInfo');
+
+let activeGameId = null;
+let animFrame = null;
+const keys = {};
+const justPressed = {};
+
+window.addEventListener('keydown', e => {
+if (!keys[e.code]) justPressed[e.code] = true;
+keys[e.code] = true;
+if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code) && activeGameId) {
+e.preventDefault();
+}
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function openGame(game) {
+if (!game.playable) {
+window.open('https://www.google.com/search?q=' + encodeURIComponent(game.name + ' jogar online'), '_blank');
+return;
+}
+activeGameId = game.id;
+modalTitle.textContent = game.icon + ' ' + game.name;
+modal.style.display = 'flex';
+startGame(game.id);
+}
+
+function closeGame() {
+activeGameId = null;
+cancelAnimationFrame(animFrame);
+stopSwf();
+modal.style.display = 'none';
+}
+
+function restartCurrentGame() {
+if (activeGameId) startGame(activeGameId);
+}
+
+function startGame(id) {
+cancelAnimationFrame(animFrame);
+stopSwf();
+const gSwf = gamesList.find(x => x.id === id);
+if (gSwf && gSwf.swf) { startSwf(gSwf); return; }
+canvas.style.display = 'block';
+canvas.onclick = null;
+if (id === 'pong') initPong();
+if (id === 'invaders') initInvaders();
+if (id === 'memory') initMemory();
+if (id === 'mole') initMole();
+if (id === 'minidash') initMiniDash();
+if (id === 'firewater') initFireWater();
+if (id === 'hardest') initHardest();
+if (id === 'snake') initSnake();
+if (id === 'breakout') initBreakout();
+if (id === 'flappy') initFlappy();
+}
+
+
+/* JOGOS ORIGINAIS (FLASH via Ruffle) */
+const swfBox = document.getElementById('swfBox');
+const gamepad = document.getElementById('gamepad');
+const padBtn = document.getElementById('padBtn');
+let swfPlayer = null;
+
+function stopSwf() {
+if (swfPlayer) { try { swfPlayer.remove(); } catch (e) {} swfPlayer = null; }
+swfBox.innerHTML = '';
+swfBox.style.display = 'none';
+gamepad.style.display = 'none';
+padBtn.style.display = 'none';
+}
+
+function startSwf(game) {
+canvas.style.display = 'none';
+swfBox.style.display = 'block';
+padBtn.style.display = 'inline-block';
+if ('ontouchstart' in window) gamepad.style.display = 'flex';
+controlsInfo.innerHTML = game.info;
+if (!window.RufflePlayer || !window.RufflePlayer.newest) {
+swfBox.innerHTML = '<p style="padding:20%;text-align:center;color:#ffbe0b">Não foi possível carregar o Ruffle. Abra o site pelo link do GitHub Pages (com internet), não pelo arquivo no computador.</p>';
+return;
+}
+swfBox.innerHTML = '<p style="padding:20%;text-align:center;color:#ffbe0b">Carregando jogo...</p>';
+const ruffle = window.RufflePlayer.newest();
+swfPlayer = ruffle.createPlayer();
+swfPlayer.style.width = '100%';
+swfPlayer.style.height = '100%';
+swfBox.innerHTML = '';
+swfBox.appendChild(swfPlayer);
+swfPlayer.load({ url: game.swf, autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false });
+swfPlayer.focus();
+}
+
+function togglePad() {
+gamepad.style.display = gamepad.style.display === 'flex' ? 'none' : 'flex';
+}
+
+document.querySelectorAll('#gamepad .btn-ctrl').forEach(btn => {
+const send = (type) => {
+if (!swfPlayer) return;
+swfPlayer.focus();
+const kc = parseInt(btn.dataset.c);
+const ev = new KeyboardEvent(type, { key: btn.dataset.k, keyCode: kc, which: kc, bubbles: true, cancelable: true });
+swfPlayer.dispatchEvent(ev);
+document.dispatchEvent(ev);
+};
+btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('ativo'); send('keydown'); });
+['pointerup','pointercancel','pointerleave'].forEach(t => btn.addEventListener(t, e => { if (btn.classList.contains('ativo')) { btn.classList.remove('ativo'); send('keyup'); } }));
+});
+
+function rectIntersect(a, b) {
+return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+/* 1. MINI DASH */
+function initMiniDash() {
+controlsInfo.innerHTML = '<b>Setas ⬅️ ➡️</b> ou <b>A / D</b> para correr &nbsp;|&nbsp; <b>Seta ⬆️</b>, <b>W</b> ou <b>ESPAÇO</b> para <b>Pular</b> (aperte 2x para <b>Pulo Duplo</b> e grude nas paredes para <b>Wall Jump</b>!)';
+
+const levels = [
+{
+name: "Mundo 1-1: Doodle Land",
+start: { x: 55, y: 400 },
+exit: { x: 715, y: 95, w: 36, h: 45 },
+mushroom: { x: 400, y: 175, collected: false },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 180, y: 375, w: 150, h: 18 },
+{ x: 430, y: 310, w: 160, h: 18 },
+{ x: 240, y: 220, w: 180, h: 18 },
+{ x: 530, y: 140, w: 250, h: 18 }
+],
+spikes: [
+{ x: 340, y: 444, w: 160, h: 16 },
+{ x: 255, y: 359, w: 30, h: 16 }
+],
+saws: [
+{ x: 510, y: 265, r: 18, vx: 2.2, vy: 0, minX: 440, maxX: 580, minY: 0, maxY: 0 }
+]
+},
+{
+name: "Mundo 1-2: Escalada na Parede",
+start: { x: 55, y: 410 },
+exit: { x: 710, y: 405, w: 36, h: 45 },
+mushroom: { x: 260, y: 75, collected: false },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 180, y: 130, w: 24, h: 330 },
+{ x: 330, y: 20, w: 24, h: 340 },
+{ x: 490, y: 140, w: 24, h: 320 }
+],
+spikes: [
+{ x: 204, y: 444, w: 286, h: 16 },
+{ x: 514, y: 444, w: 140, h: 16 }
+],
+saws: [
+{ x: 265, y: 240, r: 17, vx: 0, vy: 2.6, minX: 0, maxX: 0, minY: 130, maxY: 360 },
+{ x: 420, y: 220, r: 18, vx: 0, vy: -3.0, minX: 0, maxX: 0, minY: 110, maxY: 380 }
+]
+},
+{
+name: "Mundo 2-1: Fábrica de Serras",
+start: { x: 50, y: 100 },
+exit: { x: 715, y: 85, w: 36, h: 45 },
+mushroom: { x: 395, y: 395, collected: false },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 20, y: 150, w: 140, h: 18 },
+{ x: 220, y: 240, w: 120, h: 18 },
+{ x: 460, y: 240, w: 120, h: 18 },
+{ x: 640, y: 130, w: 140, h: 18 },
+{ x: 350, y: 430, w: 100, h: 30 }
+],
+spikes: [
+{ x: 20, y: 444, w: 330, h: 16 },
+{ x: 450, y: 444, w: 330, h: 16 }
+],
+saws: [
+{ x: 190, y: 190, r: 18, vx: 0, vy: 3.2, minX: 0, maxX: 0, minY: 80, maxY: 350 },
+{ x: 400, y: 210, r: 22, vx: 0, vy: -3.4, minX: 0, maxX: 0, minY: 70, maxY: 330 },
+{ x: 610, y: 180, r: 18, vx: 0, vy: 3.2, minX: 0, maxX: 0, minY: 80, maxY: 350 }
+]
+},
+{
+name: "Mundo 3-1: Desafio Insano",
+start: { x: 50, y: 410 },
+exit: { x: 65, y: 75, w: 36, h: 45 },
+mushroom: { x: 720, y: 410, collected: false },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 20, y: 120, w: 160, h: 18 },
+{ x: 260, y: 170, w: 110, h: 16 },
+{ x: 450, y: 230, w: 110, h: 16 },
+{ x: 620, y: 310, w: 160, h: 18 },
+{ x: 240, y: 375, w: 140, h: 16 }
+],
+spikes: [
+{ x: 170, y: 444, w: 480, h: 16 },
+{ x: 285, y: 154, w: 55, h: 16 }
+],
+saws: [
+{ x: 215, y: 260, r: 18, vx: 2.8, vy: 0, minX: 150, maxX: 420, minY: 0, maxY: 0 },
+{ x: 530, y: 150, r: 20, vx: -3.2, vy: 0, minX: 380, maxX: 680, minY: 0, maxY: 0 },
+{ x: 480, y: 340, r: 18, vx: 3.0, vy: 0, minX: 400, maxX: 600, minY: 0, maxY: 0 }
+]
+}
+];
+
+let lvlIdx = 0;
+let deaths = 0;
+let mushrooms = 0;
+let wonAll = false;
+let sawAngle = 0;
+let particles = [];
+let state = null;
+
+function loadLevel(i) {
+const template = JSON.parse(JSON.stringify(levels[i]));
+state = {
+lvl: template,
+p: {
+x: template.start.x,
+y: template.start.y,
+w: 22,
+h: 22,
+vx: 0,
+vy: 0,
+grounded: false,
+onWall: 0,
+jumpsLeft: 2,
+trail: []
+}
+};
+particles = [];
+}
+loadLevel(0);
+
+function spawnParticles(x, y, color, count) {
+for (let i = 0; i < count; i++) {
+particles.push({
+x: x, y: y,
+vx: (Math.random() - 0.5) * 7,
+vy: (Math.random() - 0.5) * 7,
+life: 22,
+color: color
+});
+}
+}
+
+function update() {
+sawAngle += 0.16;
+if (wonAll) {
+if (justPressed['Space'] || justPressed['Enter']) {
+wonAll = false;
+lvlIdx = 0;
+deaths = 0;
+mushrooms = 0;
+loadLevel(0);
+}
+return;
+}
+const p = state.p;
+const left = keys['ArrowLeft'] || keys['KeyA'];
+const right = keys['ArrowRight'] || keys['KeyD'];
+const jumpPressed = justPressed['ArrowUp'] || justPressed['KeyW'] || justPressed['Space'];
+
+if (left) p.vx = -4.6;
+else if (right) p.vx = 4.6;
+else p.vx *= 0.72;
+
+if (jumpPressed) {
+if (p.grounded) {
+p.vy = -9.4;
+p.grounded = false;
+p.jumpsLeft = 1;
+spawnParticles(p.x + p.w / 2, p.y + p.h, '#ffe600', 6);
+} else if (p.onWall !== 0) {
+p.vy = -9.2;
+p.vx = -p.onWall * 6.2;
+p.jumpsLeft = 1;
+spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#00f5d4', 8);
+} else if (p.jumpsLeft > 0) {
+p.vy = -8.8;
+p.jumpsLeft--;
+spawnParticles(p.x + p.w / 2, p.y + p.h, '#ffbe0b', 10);
+}
+}
+
+p.vy += 0.46;
+if (p.onWall !== 0 && p.vy > 2.2) p.vy = 2.2;
+if (p.vy > 11) p.vy = 11;
+
+p.x += p.vx;
+p.onWall = 0;
+for (const s of state.lvl.platforms) {
+if (rectIntersect(p, s)) {
+if (p.vx > 0) { p.x = s.x - p.w; p.onWall = 1; }
+else if (p.vx < 0) { p.x = s.x + s.w; p.onWall = -1; }
+p.vx = 0;
+}
+}
+
+p.y += p.vy;
+p.grounded = false;
+for (const s of state.lvl.platforms) {
+if (rectIntersect(p, s)) {
+if (p.vy > 0) {
+p.y = s.y - p.h;
+p.vy = 0;
+p.grounded = true;
+p.jumpsLeft = 2;
+} else if (p.vy < 0) {
+p.y = s.y + s.h;
+p.vy = 0;
+}
+}
+}
+
+p.trail.push({ x: p.x, y: p.y });
+if (p.trail.length > 7) p.trail.shift();
+
+state.lvl.saws.forEach(saw => {
+saw.x += saw.vx;
+saw.y += saw.vy;
+if (saw.vx !== 0 && (saw.x < saw.minX || saw.x > saw.maxX)) saw.vx *= -1;
+if (saw.vy !== 0 && (saw.y < saw.minY || saw.y > saw.maxY)) saw.vy *= -1;
+});
+
+const m = state.lvl.mushroom;
+if (m && !m.collected) {
+if (rectIntersect(p, { x: m.x - 10, y: m.y - 10, w: 20, h: 20 })) {
+m.collected = true;
+mushrooms++;
+spawnParticles(m.x, m.y, '#ff006e', 14);
+}
+}
+
+let died = false;
+for (const sp of state.lvl.spikes) {
+const hitBox = { x: sp.x + 3, y: sp.y + 4, w: sp.w - 6, h: sp.h - 4 };
+if (rectIntersect(p, hitBox)) died = true;
+}
+for (const saw of state.lvl.saws) {
+const dx = (p.x + p.w / 2) - saw.x;
+const dy = (p.y + p.h / 2) - saw.y;
+if (Math.hypot(dx, dy) < saw.r + p.w / 2 - 3) died = true;
+}
+if (died) {
+deaths++;
+spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ffbe0b', 18);
+p.x = state.lvl.start.x;
+p.y = state.lvl.start.y;
+p.vx = 0;
+p.vy = 0;
+p.trail = [];
+}
+
+if (rectIntersect(p, state.lvl.exit)) {
+if (lvlIdx + 1 < levels.length) {
+lvlIdx++;
+loadLevel(lvlIdx);
+} else {
+wonAll = true;
+}
+}
+
+particles.forEach(pt => {
+pt.x += pt.vx;
+pt.y += pt.vy;
+pt.life--;
+});
+particles = particles.filter(pt => pt.life > 0);
+}
+
+function draw() {
+ctx.fillStyle = '#f8f9fa';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.strokeStyle = '#dee2e6';
+ctx.lineWidth = 1;
+for (let x = 0; x < 800; x += 25) {
+ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 500); ctx.stroke();
+}
+for (let y = 0; y < 500; y += 25) {
+ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(800, y); ctx.stroke();
+}
+
+const ex = state.lvl.exit;
+ctx.fillStyle = '#06d6a0';
+ctx.fillRect(ex.x, ex.y, ex.w, ex.h);
+ctx.strokeStyle = '#073b4c';
+ctx.lineWidth = 3;
+ctx.strokeRect(ex.x, ex.y, ex.w, ex.h);
+ctx.fillStyle = '#073b4c';
+ctx.font = 'bold 10px sans-serif';
+ctx.fillText('EXIT', ex.x + 6, ex.y + 26);
+
+state.lvl.platforms.forEach(s => {
+ctx.fillStyle = '#2b2d42';
+ctx.fillRect(s.x, s.y, s.w, s.h);
+ctx.fillStyle = '#ef233c';
+ctx.fillRect(s.x, s.y, s.w, 4);
+});
+
+state.lvl.spikes.forEach(sp => {
+ctx.fillStyle = '#d90429';
+const count = Math.floor(sp.w / 14);
+for (let i = 0; i < count; i++) {
+const sx = sp.x + i * 14;
+ctx.beginPath();
+ctx.moveTo(sx, sp.y + sp.h);
+ctx.lineTo(sx + 7, sp.y);
+ctx.lineTo(sx + 14, sp.y + sp.h);
+ctx.closePath();
+ctx.fill();
+}
+});
+
+state.lvl.saws.forEach(saw => {
+ctx.save();
+ctx.translate(saw.x, saw.y);
+ctx.rotate(sawAngle);
+ctx.fillStyle = '#495057';
+ctx.beginPath();
+const teeth = 10;
+for (let i = 0; i < teeth * 2; i++) {
+const r = i % 2 === 0 ? saw.r + 4 : saw.r - 4;
+const a = (i * Math.PI) / teeth;
+ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+}
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = '#d90429';
+ctx.beginPath();
+ctx.arc(0, 0, 6, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+});
+
+const m = state.lvl.mushroom;
+if (m && !m.collected) {
+ctx.fillStyle = '#f8edeb';
+ctx.fillRect(m.x - 4, m.y, 8, 9);
+ctx.fillStyle = '#ff006e';
+ctx.beginPath();
+ctx.arc(m.x, m.y, 10, Math.PI, 0);
+ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(m.x - 4, m.y - 4, 2, 0, Math.PI * 2);
+ctx.arc(m.x + 4, m.y - 4, 2, 0, Math.PI * 2);
+ctx.fill();
+}
+
+const p = state.p;
+p.trail.forEach((t, i) => {
+ctx.fillStyle = 'rgba(255, 190, 11, ' + ((i + 1) * 0.06) + ')';
+ctx.fillRect(t.x, t.y, p.w, p.h);
+});
+ctx.fillStyle = '#ffbe0b';
+ctx.fillRect(p.x, p.y, p.w, p.h);
+ctx.strokeStyle = '#000';
+ctx.lineWidth = 2;
+ctx.strokeRect(p.x, p.y, p.w, p.h);
+ctx.fillStyle = '#000';
+ctx.fillRect(p.x + 5, p.y + 6, 3, 5);
+ctx.fillRect(p.x + 13, p.y + 6, 3, 5);
+
+particles.forEach(pt => {
+ctx.fillStyle = pt.color;
+ctx.fillRect(pt.x, pt.y, 4, 4);
+});
+
+ctx.fillStyle = 'rgba(20, 20, 31, 0.85)';
+ctx.fillRect(25, 25, 750, 32);
+ctx.fillStyle = '#ffbe0b';
+ctx.font = 'bold 14px sans-serif';
+ctx.fillText(state.lvl.name + ' (' + (lvlIdx + 1) + '/' + levels.length + ')', 38, 46);
+ctx.fillStyle = '#fff';
+ctx.fillText('Cogumelos: ' + mushrooms + '/' + levels.length, 370, 46);
+ctx.fillStyle = '#ff595e';
+ctx.fillText('Mortes: ' + deaths, 650, 46);
+
+if (wonAll) {
+ctx.fillStyle = 'rgba(0,0,0,0.82)';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.textAlign = 'center';
+ctx.fillStyle = '#ffbe0b';
+ctx.font = 'bold 34px sans-serif';
+ctx.fillText('MINI DASH ZERADO!', 400, 210);
+ctx.fillStyle = '#fff';
+ctx.font = '18px sans-serif';
+ctx.fillText('Cogumelos: ' + mushrooms + '/' + levels.length + ' | Mortes: ' + deaths, 400, 255);
+ctx.fillStyle = '#00f5d4';
+ctx.fillText('Pressione ESPAÇO para jogar novamente', 400, 300);
+ctx.textAlign = 'left';
+}
+}
+
+function loop() {
+if (activeGameId !== 'minidash') return;
+update();
+draw();
+for (const k in justPressed) delete justPressed[k];
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 2. FIREBOY AND WATERGIRL */
+function initFireWater() {
+controlsInfo.innerHTML = '🔥 Fireboy: Setas ⬅️ ⬆️ ➡️  |  💧 Watergirl: Teclas A W D  |  Leve os dois às portas!';
+
+const levels = [
+{
+name: "Templo 1: O Início",
+fireStart: { x: 60, y: 410 },
+waterStart: { x: 110, y: 410 },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 20, y: 360, w: 300, h: 18 },
+{ x: 430, y: 360, w: 350, h: 18 },
+{ x: 160, y: 260, w: 480, h: 18 },
+{ x: 20, y: 160, w: 260, h: 18 },
+{ x: 520, y: 160, w: 260, h: 18 },
+{ x: 260, y: 95, w: 280, h: 18 }
+],
+hazards: [
+{ x: 220, y: 454, w: 110, h: 10, type: 'fire' },
+{ x: 450, y: 454, w: 110, h: 10, type: 'water' },
+{ x: 340, y: 254, w: 120, h: 10, type: 'acid' }
+],
+buttons: [
+{ x: 90, y: 352, w: 36, h: 8, targetGate: 0, color: '#ffbe0b' }
+],
+gates: [
+{ x: 540, y: 178, w: 16, h: 82, closedY: 178, openY: 105, currY: 178, color: '#ffbe0b' }
+],
+gems: [
+{ x: 265, y: 425, type: 'fire', collected: false },
+{ x: 495, y: 425, type: 'water', collected: false },
+{ x: 220, y: 225, type: 'fire', collected: false },
+{ x: 560, y: 225, type: 'water', collected: false }
+],
+doors: {
+fire: { x: 310, y: 45, w: 34, h: 50 },
+water: { x: 450, y: 45, w: 34, h: 50 }
+}
+},
+{
+name: "Templo 2: Pontes e Alavancas",
+fireStart: { x: 50, y: 410 },
+waterStart: { x: 710, y: 410 },
+platforms: [
+{ x: 0, y: 460, w: 800, h: 40 },
+{ x: 0, y: 0, w: 800, h: 20 },
+{ x: 0, y: 0, w: 20, h: 500 },
+{ x: 780, y: 0, w: 20, h: 500 },
+{ x: 20, y: 365, w: 220, h: 18 },
+{ x: 560, y: 365, w: 220, h: 18 },
+{ x: 280, y: 310, w: 240, h: 18 },
+{ x: 60, y: 220, w: 220, h: 18 },
+{ x: 520, y: 220, w: 220, h: 18 },
+{ x: 230, y: 120, w: 340, h: 18 }
+],
+hazards: [
+{ x: 180, y: 454, w: 160, h: 10, type: 'water' },
+{ x: 460, y: 454, w: 160, h: 10, type: 'fire' },
+{ x: 350, y: 304, w: 100, h: 10, type: 'acid' }
+],
+buttons: [
+{ x: 110, y: 212, w: 36, h: 8, targetGate: 0, color: '#00f5d4' },
+{ x: 650, y: 212, w: 36, h: 8, targetGate: 1, color: '#ff006e' }
+],
+gates: [
+{ x: 300, y: 20, w: 16, h: 100, closedY: 20, openY: -70, currY: 20, color: '#00f5d4' },
+{ x: 484, y: 20, w: 16, h: 100, closedY: 20, openY: -70, currY: 20, color: '#ff006e' }
+],
+gems: [
+{ x: 250, y: 425, type: 'water', collected: false },
+{ x: 530, y: 425, type: 'fire', collected: false },
+{ x: 160, y: 185, type: 'fire', collected: false },
+{ x: 620, y: 185, type: 'water', collected: false }
+],
+doors: {
+fire: { x: 340, y: 70, w: 34, h: 50 },
+water: { x: 425, y: 70, w: 34, h: 50 }
+}
+}
+];
+
+let currentLvlIdx = 0;
+let state = null;
+
+function loadLevel(idx) {
+const template = JSON.parse(JSON.stringify(levels[idx]));
+state = {
+lvl: template,
+fire: { x: template.fireStart.x, y: template.fireStart.y, w: 24, h: 34, vx: 0, vy: 0, grounded: false, type: 'fire' },
+water: { x: template.waterStart.x, y: template.waterStart.y, w: 24, h: 34, vx: 0, vy: 0, grounded: false, type: 'water' },
+dead: false,
+deadReason: '',
+wonAll: false
+};
+}
+loadLevel(0);
+
+function movePlayer(p, left, right, up) {
+if (left) p.vx = -3.8;
+else if (right) p.vx = 3.8;
+else p.vx = 0;
+
+if (up && p.grounded) { p.vy = -9.6; p.grounded = false; }
+p.vy += 0.48;
+if (p.vy > 11) p.vy = 11;
+
+const solids = [...state.lvl.platforms, ...state.lvl.gates.map(g => ({ x: g.x, y: g.currY, w: g.w, h: g.h }))];
+
+p.x += p.vx;
+for (const s of solids) {
+if (rectIntersect(p, s)) {
+if (p.vx > 0) p.x = s.x - p.w;
+if (p.vx < 0) p.x = s.x + s.w;
+}
+}
+
+p.y += p.vy;
+p.grounded = false;
+for (const s of solids) {
+if (rectIntersect(p, s)) {
+if (p.vy > 0) { p.y = s.y - p.h; p.vy = 0; p.grounded = true; }
+else if (p.vy < 0) { p.y = s.y + s.h; p.vy = 0; }
+}
+}
+}
+
+function update() {
+if (state.dead || state.wonAll) {
+if (keys['Space'] || keys['Enter']) {
+if (state.wonAll) currentLvlIdx = 0;
+loadLevel(currentLvlIdx);
+}
+return;
+}
+
+movePlayer(state.fire, keys['ArrowLeft'], keys['ArrowRight'], keys['ArrowUp']);
+movePlayer(state.water, keys['KeyA'], keys['KeyD'], keys['KeyW']);
+
+state.lvl.gates.forEach((gate, gIdx) => {
+const pressed = state.lvl.buttons.some(b =>
+b.targetGate === gIdx && (rectIntersect(state.fire, b) || rectIntersect(state.water, b))
+);
+const targetY = pressed ? gate.openY : gate.closedY;
+gate.currY += (targetY - gate.currY) * 0.15;
+});
+
+state.lvl.gems.forEach(gem => {
+if (gem.collected) return;
+const box = { x: gem.x - 8, y: gem.y - 8, w: 16, h: 16 };
+if (gem.type === 'fire' && rectIntersect(state.fire, box)) gem.collected = true;
+if (gem.type === 'water' && rectIntersect(state.water, box)) gem.collected = true;
+});
+
+for (const h of state.lvl.hazards) {
+if (rectIntersect(state.fire, h) && (h.type === 'water' || h.type === 'acid')) {
+state.dead = true; state.deadReason = 'Fireboy caiu no elemento errado!';
+}
+if (rectIntersect(state.water, h) && (h.type === 'fire' || h.type === 'acid')) {
+state.dead = true; state.deadReason = 'Watergirl caiu no elemento errado!';
+}
+}
+
+if (rectIntersect(state.fire, state.lvl.doors.fire) && rectIntersect(state.water, state.lvl.doors.water)) {
+if (currentLvlIdx + 1 < levels.length) { currentLvlIdx++; loadLevel(currentLvlIdx); }
+else state.wonAll = true;
+}
+}
+
+function drawCharacter(p) {
+const isFire = p.type === 'fire';
+ctx.fillStyle = isFire ? '#ff3b30' : '#00b4d8';
+ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
+ctx.fillStyle = isFire ? '#ff9f1c' : '#90e0ef';
+ctx.beginPath();
+ctx.moveTo(p.x + p.w / 2, p.y - 4);
+ctx.lineTo(p.x + p.w + 2, p.y + 12);
+ctx.lineTo(p.x - 2, p.y + 12);
+ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.fillRect(p.x + 5, p.y + 13, 5, 5);
+ctx.fillRect(p.x + 14, p.y + 13, 5, 5);
+}
+
+function draw() {
+ctx.fillStyle = '#1b1b26';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+const fd = state.lvl.doors.fire, wd = state.lvl.doors.water;
+ctx.fillStyle = '#5c1414'; ctx.fillRect(fd.x, fd.y, fd.w, fd.h);
+ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 3; ctx.strokeRect(fd.x, fd.y, fd.w, fd.h);
+ctx.fillStyle = '#103c5c'; ctx.fillRect(wd.x, wd.y, wd.w, wd.h);
+ctx.strokeStyle = '#4cc9f0'; ctx.strokeRect(wd.x, wd.y, wd.w, wd.h);
+
+ctx.fillStyle = '#4a4e3d';
+state.lvl.platforms.forEach(s => ctx.fillRect(s.x, s.y, s.w, s.h));
+state.lvl.gates.forEach(g => { ctx.fillStyle = g.color; ctx.fillRect(g.x, g.currY, g.w, g.h); });
+state.lvl.buttons.forEach(b => { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); });
+state.lvl.hazards.forEach(h => {
+ctx.fillStyle = h.type === 'fire' ? '#ff2a00' : h.type === 'water' ? '#0096ff' : '#38b000';
+ctx.fillRect(h.x, h.y, h.w, h.h);
+});
+
+state.lvl.gems.forEach(gem => {
+if (gem.collected) return;
+ctx.fillStyle = gem.type === 'fire' ? '#ff4d6d' : '#48cae4';
+ctx.beginPath();
+ctx.moveTo(gem.x, gem.y - 9); ctx.lineTo(gem.x + 8, gem.y);
+ctx.lineTo(gem.x, gem.y + 9); ctx.lineTo(gem.x - 8, gem.y);
+ctx.closePath(); ctx.fill();
+});
+
+drawCharacter(state.fire);
+drawCharacter(state.water);
+
+ctx.fillStyle = '#ffe600'; ctx.font = 'bold 15px sans-serif';
+ctx.fillText(state.lvl.name + ' (' + (currentLvlIdx + 1) + '/' + levels.length + ')', 30, 38);
+
+if (state.dead || state.wonAll) {
+ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, 800, 500);
+ctx.textAlign = 'center';
+ctx.fillStyle = state.wonAll ? '#00f5d4' : '#ff4d6d'; ctx.font = 'bold 34px sans-serif';
+ctx.fillText(state.wonAll ? 'VOCÊ ZEROU O TEMPLO!' : 'GAME OVER!', 400, 220);
+ctx.fillStyle = '#ffbe0b'; ctx.font = '18px sans-serif';
+ctx.fillText('Pressione ESPAÇO para continuar', 400, 270);
+ctx.textAlign = 'left';
+}
+}
+
+function loop() {
+if (activeGameId !== 'firewater') return;
+update(); draw();
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 3. O JOGO MAIS DIFÍCIL DO MUNDO */
+function initHardest() {
+controlsInfo.innerHTML = 'Use as Setas ⬅️ ⬆️ ⬇️ ➡️ para atravessar as bolinhas azuis e chegar na zona verde!';
+const player = { x: 65, y: 235, size: 22, speed: 3.5 };
+let deaths = 0, won = false;
+const enemies = [];
+for (let i = 0; i < 10; i++) {
+enemies.push({ x: 180 + i * 44, y: i % 2 === 0 ? 110 : 390, r: 11, vy: i % 2 === 0 ? 4.4 : -4.4 });
+}
+
+function loop() {
+if (activeGameId !== 'hardest') return;
+if (!won) {
+if (keys['ArrowLeft']) player.x -= player.speed;
+if (keys['ArrowRight']) player.x += player.speed;
+if (keys['ArrowUp']) player.y -= player.speed;
+if (keys['ArrowDown']) player.y += player.speed;
+player.x = Math.max(30, Math.min(770 - player.size, player.x));
+player.y = Math.max(90, Math.min(410 - player.size, player.y));
+
+enemies.forEach(e => {
+e.y += e.vy;
+if (e.y < 102 || e.y > 398) e.vy *= -1;
+if (Math.hypot((player.x + 11) - e.x, (player.y + 11) - e.y) < e.r + 9) {
+player.x = 65; player.y = 235; deaths++;
+}
+});
+if (player.x > 670) won = true;
+} else if (keys['Space']) { won = false; player.x = 65; player.y = 235; }
+
+ctx.fillStyle = '#b8b8ff'; ctx.fillRect(0, 0, 800, 500);
+ctx.fillStyle = '#fff'; ctx.fillRect(30, 90, 740, 320);
+ctx.fillStyle = '#80ed99'; ctx.fillRect(30, 90, 100, 320); ctx.fillRect(670, 90, 100, 320);
+ctx.fillStyle = '#e63946'; ctx.fillRect(player.x, player.y, player.size, player.size);
+enemies.forEach(e => {
+ctx.fillStyle = '#0077b6'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+});
+ctx.fillStyle = '#1d1e2c'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('Mortes: ' + deaths, 35, 50);
+if (won) {
+ctx.textAlign = 'center';
+ctx.fillStyle = '#1d1e2c'; ctx.font = 'bold 28px sans-serif';
+ctx.fillText('VOCÊ VENCEU! ESPAÇO para repetir', 400, 60);
+ctx.textAlign = 'left';
+}
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 4. COBRINHA NEON */
+function initSnake() {
+controlsInfo.innerHTML = 'Use as Setas ⬅️ ⬆️ ⬇️ ➡️ para comer as maçãs!';
+const box = 20;
+let snake = [{ x: 200, y: 240 }, { x: 180, y: 240 }], dir = 'RIGHT', food = { x: 400, y: 240 }, score = 0, lastTime = 0;
+
+function loop(ts) {
+if (activeGameId !== 'snake') return;
+if (keys['ArrowLeft'] && dir !== 'RIGHT') dir = 'LEFT';
+if (keys['ArrowUp'] && dir !== 'DOWN') dir = 'UP';
+if (keys['ArrowRight'] && dir !== 'LEFT') dir = 'RIGHT';
+if (keys['ArrowDown'] && dir !== 'UP') dir = 'DOWN';
+
+if (ts - lastTime > 85) {
+lastTime = ts;
+const head = { x: snake[0].x, y: snake[0].y };
+if (dir === 'LEFT') head.x -= box;
+if (dir === 'RIGHT') head.x += box;
+if (dir === 'UP') head.y -= box;
+if (dir === 'DOWN') head.y += box;
+
+if (head.x < 0 || head.x >= 800 || head.y < 0 || head.y >= 500 || snake.some(s => s.x === head.x && s.y === head.y)) {
+snake = [{ x: 200, y: 240 }, { x: 180, y: 240 }]; dir = 'RIGHT'; score = 0;
+} else {
+snake.unshift(head);
+if (head.x === food.x && head.y === food.y) {
+score += 10; food = { x: Math.floor(Math.random() * 40) * box, y: Math.floor(Math.random() * 25) * box };
+} else snake.pop();
+}
+}
+
+ctx.fillStyle = '#0b132b'; ctx.fillRect(0, 0, 800, 500);
+ctx.fillStyle = '#ff0055'; ctx.fillRect(food.x, food.y, box, box);
+snake.forEach((s, idx) => { ctx.fillStyle = idx === 0 ? '#00f5d4' : '#00bbf9'; ctx.fillRect(s.x, s.y, box - 1, box - 1); });
+ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('Pontos: ' + score, 20, 30);
+animFrame = requestAnimationFrame(loop);
+}
+animFrame = requestAnimationFrame(loop);
+}
+
+/* 5. QUEBRA BLOCOS */
+function initBreakout() {
+controlsInfo.innerHTML = 'Mova a barra com Setas ⬅️ ➡️ ou A / D!';
+let paddleX = 340, ball = { x: 400, y: 350, vx: 4, vy: -4, r: 8 };
+const bricks = [];
+const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'];
+for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) bricks.push({ x: 35 + c * 74, y: 50 + r * 28, w: 66, h: 20, color: colors[r], alive: true });
+
+function loop() {
+if (activeGameId !== 'breakout') return;
+if (keys['ArrowLeft'] || keys['KeyA']) paddleX -= 7;
+if (keys['ArrowRight'] || keys['KeyD']) paddleX += 7;
+paddleX = Math.max(0, Math.min(680, paddleX));
+
+ball.x += ball.vx; ball.y += ball.vy;
+if (ball.x < 8 || ball.x > 792) ball.vx *= -1;
+if (ball.y < 8) ball.vy *= -1;
+if (ball.y > 455 && ball.x > paddleX && ball.x < paddleX + 120) ball.vy = -Math.abs(ball.vy);
+if (ball.y > 500) ball = { x: 400, y: 350, vx: 4, vy: -4, r: 8 };
+
+bricks.forEach(b => { if (b.alive && ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) { b.alive = false; ball.vy *= -1; } });
+
+ctx.fillStyle = '#14141f'; ctx.fillRect(0, 0, 800, 500);
+bricks.forEach(b => { if (b.alive) { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); } });
+ctx.fillStyle = '#00f5d4'; ctx.fillRect(paddleX, 465, 120, 14);
+ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 6. FLAPPY FRIV */
+function initFlappy() {
+controlsInfo.innerHTML = 'Aperte ESPAÇO ou Seta ⬆️ para voar!';
+let birdY = 220, vy = 0, score = 0, flapLock = false;
+let pipes = [{ x: 600, top: 150 }, { x: 920, top: 220 }];
+
+function loop() {
+if (activeGameId !== 'flappy') return;
+const flap = keys['Space'] || keys['ArrowUp'];
+if (flap && !flapLock) { vy = -7.5; flapLock = true; }
+if (!flap) flapLock = false;
+
+vy += 0.42; birdY += vy;
+pipes.forEach(p => {
+p.x -= 3.5;
+if (p.x < -60) { p.x = 820; p.top = 70 + Math.random() * 220; score++; }
+if ((186 > p.x && 160 < p.x + 55 && (birdY < p.top || birdY + 26 > p.top + 135)) || birdY < 0 || birdY > 475) {
+birdY = 220; vy = 0; score = 0; pipes = [{ x: 600, top: 150 }, { x: 920, top: 220 }];
+}
+});
+
+ctx.fillStyle = '#3a86ff'; ctx.fillRect(0, 0, 800, 500);
+ctx.fillStyle = '#38b000';
+pipes.forEach(p => { ctx.fillRect(p.x, 0, 55, p.top); ctx.fillRect(p.x, p.top + 135, 55, 500); });
+ctx.fillStyle = '#ffbe0b'; ctx.fillRect(160, birdY, 28, 26);
+ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('Pontos: ' + score, 25, 40);
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 7. PONG */
+function initPong() {
+controlsInfo.innerHTML = 'Setas ⬆️ ⬇️ ou W / S para mover a raquete. Vença a CPU!';
+let py = 210, cy = 210, me = 0, cpu = 0, ball = { x: 400, y: 250, vx: 5, vy: 3 };
+function loop() {
+if (activeGameId !== 'pong') return;
+if (keys['ArrowUp'] || keys['KeyW']) py -= 6;
+if (keys['ArrowDown'] || keys['KeyS']) py += 6;
+py = Math.max(0, Math.min(420, py));
+cy += Math.max(-4.2, Math.min(4.2, ball.y - (cy + 40)));
+cy = Math.max(0, Math.min(420, cy));
+ball.x += ball.vx; ball.y += ball.vy;
+if (ball.y < 8 || ball.y > 492) ball.vy *= -1;
+if (ball.x < 36 && ball.x > 20 && ball.y > py && ball.y < py + 80) { ball.vx = Math.abs(ball.vx) * 1.05; ball.vy += (ball.y - py - 40) * 0.08; }
+if (ball.x > 764 && ball.x < 780 && ball.y > cy && ball.y < cy + 80) { ball.vx = -Math.abs(ball.vx) * 1.05; }
+if (ball.x < 0) { cpu++; ball = { x: 400, y: 250, vx: 5, vy: 3 }; }
+if (ball.x > 800) { me++; ball = { x: 400, y: 250, vx: -5, vy: 3 }; }
+ctx.fillStyle = '#10002b'; ctx.fillRect(0, 0, 800, 500);
+ctx.fillStyle = '#3c096c'; for (let y = 0; y < 500; y += 30) ctx.fillRect(397, y, 6, 16);
+ctx.fillStyle = '#00f5d4'; ctx.fillRect(20, py, 14, 80);
+ctx.fillStyle = '#ff006e'; ctx.fillRect(766, cy, 14, 80);
+ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 8, 0, Math.PI * 2); ctx.fill();
+ctx.font = 'bold 40px sans-serif'; ctx.fillText(me, 340, 55); ctx.fillText(cpu, 440, 55);
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 8. INVASORES */
+function initInvaders() {
+controlsInfo.innerHTML = 'Setas ⬅️ ➡️ ou A / D para mover | ESPAÇO para atirar';
+let ship = { x: 370, w: 60 }, bullets = [], aliens = [], dir = 1, cd = 0, score = 0;
+function reset() {
+aliens = []; bullets = []; ship.x = 370; dir = 1;
+for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) aliens.push({ x: 100 + c * 70, y: 60 + r * 45, alive: true });
+}
+reset();
+function loop() {
+if (activeGameId !== 'invaders') return;
+if (keys['ArrowLeft'] || keys['KeyA']) ship.x -= 6;
+if (keys['ArrowRight'] || keys['KeyD']) ship.x += 6;
+ship.x = Math.max(10, Math.min(730, ship.x));
+cd--;
+if (keys['Space'] && cd <= 0) { bullets.push({ x: ship.x + 28, y: 450 }); cd = 18; }
+const live = aliens.filter(a => a.alive);
+const sp = (0.7 + (32 - live.length) * 0.06) * dir;
+let edge = false;
+live.forEach(a => { a.x += sp; if (a.x < 10 || a.x > 750) edge = true; });
+if (edge) { dir *= -1; live.forEach(a => a.y += 18); }
+bullets.forEach(b => b.y -= 8);
+bullets = bullets.filter(b => b.y > 0);
+bullets.forEach(b => live.forEach(a => {
+if (a.alive && b.x > a.x && b.x < a.x + 40 && b.y > a.y && b.y < a.y + 28) { a.alive = false; b.y = -10; score += 10; }
+}));
+if (live.length === 0) reset();
+if (live.some(a => a.y > 430)) { score = 0; reset(); }
+ctx.fillStyle = '#0b132b'; ctx.fillRect(0, 0, 800, 500);
+live.forEach(a => { ctx.fillStyle = '#80ed99'; ctx.fillRect(a.x, a.y, 40, 28); ctx.fillStyle = '#000'; ctx.fillRect(a.x + 8, a.y + 8, 6, 6); ctx.fillRect(a.x + 26, a.y + 8, 6, 6); });
+ctx.fillStyle = '#ffbe0b'; bullets.forEach(b => ctx.fillRect(b.x, b.y, 4, 12));
+ctx.fillStyle = '#00f5d4'; ctx.fillRect(ship.x, 468, ship.w, 16); ctx.fillRect(ship.x + 24, 456, 12, 14);
+ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('Pontos: ' + score, 20, 30);
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 9. MEMÓRIA */
+function initMemory() {
+controlsInfo.innerHTML = 'Clique nas cartas para encontrar os pares!';
+const em = ['🍕', '🐱', '🚀', '🎈', '🍎', '⚽', '🎸', '🌵'];
+let cards = [...em, ...em].sort(() => Math.random() - 0.5).map(e => ({ e: e, up: false, done: false }));
+let first = -1, lock = false, moves = 0;
+const pos = i => ({ x: 180 + (i % 4) * 110, y: 30 + Math.floor(i / 4) * 110 });
+canvas.onclick = ev => {
+if (lock) return;
+const r = canvas.getBoundingClientRect();
+const mx = (ev.clientX - r.left - canvas.clientLeft) * 800 / canvas.clientWidth;
+const my = (ev.clientY - r.top - canvas.clientTop) * 500 / canvas.clientHeight;
+cards.forEach((c, i) => {
+const p = pos(i);
+if (c.up || c.done || mx < p.x || mx > p.x + 100 || my < p.y || my > p.y + 100) return;
+c.up = true;
+if (first < 0) { first = i; return; }
+moves++;
+const a = cards[first], b = c;
+first = -1;
+if (a.e === b.e) { a.done = b.done = true; }
+else { lock = true; setTimeout(() => { a.up = false; b.up = false; lock = false; }, 700); }
+});
+};
+function loop() {
+if (activeGameId !== 'memory') return;
+ctx.fillStyle = '#240046'; ctx.fillRect(0, 0, 800, 500);
+cards.forEach((c, i) => {
+const p = pos(i);
+ctx.fillStyle = (c.up || c.done) ? '#fff' : '#9d4edd';
+ctx.fillRect(p.x, p.y, 100, 100);
+if (c.up || c.done) { ctx.font = '52px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(c.e, p.x + 50, p.y + 66); ctx.textAlign = 'left'; }
+});
+ctx.fillStyle = '#ffbe0b'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('Jogadas: ' + moves, 20, 30);
+if (cards.every(c => c.done)) { ctx.fillStyle = '#00f5d4'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PARABÉNS! Clique em Reiniciar Fase', 400, 490); ctx.textAlign = 'left'; }
+animFrame = requestAnimationFrame(loop);
+}
+loop();
+}
+
+/* 10. ACERTE A TOUPEIRA */
+function initMole() {
+controlsInfo.innerHTML = 'Clique nas toupeiras antes que elas sumam! Você tem 30 segundos.';
+let score = 0, time = 30, mole = -1, moleT = 0, last = 0;
+const holes = [];
+for (let i = 0; i < 9; i++) holes.push({ x: 200 + (i % 3) * 200, y: 150 + Math.floor(i / 3) * 120 });
+canvas.onclick = ev => {
+if (time <= 0) { score = 0; time = 30; mole = -1; return; }
+const r = canvas.getBoundingClientRect();
+const mx = (ev.clientX - r.left - canvas.clientLeft) * 800 / canvas.clientWidth;
+const my = (ev.clientY - r.top - canvas.clientTop) * 500 / canvas.clientHeight;
+if (mole >= 0 && Math.hypot(mx - holes[mole].x, my - holes[mole].y) < 45) { score++; mole = -1; moleT = 150; }
+};
+function loop(ts) {
+if (activeGameId !== 'mole') return;
+const dt = last ? ts - last : 16; last = ts;
+if (time > 0) {
+time -= dt / 1000; moleT -= dt;
+if (moleT <= 0) { mole = mole >= 0 ? -1 : Math.floor(Math.random() * 9); moleT = mole >= 0 ? 600 + Math.random() * 500 : 200; }
+if (time < 0) { time = 0; mole = -1; }
+}
+ctx.fillStyle = '#386641'; ctx.fillRect(0, 0, 800, 500);
+holes.forEach((h, i) => {
+ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 15, 50, 20, 0, 0, Math.PI * 2); ctx.fill();
+if (i === mole) {
+ctx.fillStyle = '#8d5524'; ctx.beginPath(); ctx.arc(h.x, h.y, 34, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#000'; ctx.fillRect(h.x - 14, h.y - 10, 7, 7); ctx.fillRect(h.x + 7, h.y - 10, 7, 7);
+ctx.fillStyle = '#ff006e'; ctx.fillRect(h.x - 6, h.y + 2, 12, 8);
+}
+});
+ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif';
+ctx.fillText('Pontos: ' + score, 25, 40); ctx.fillText('Tempo: ' + Math.ceil(time), 650, 40);
+if (time <= 0) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, 800, 500); ctx.fillStyle = '#ffbe0b'; ctx.textAlign = 'center'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('Fim! ' + score + ' pontos', 400, 230); ctx.font = '18px sans-serif'; ctx.fillText('Clique para jogar de novo', 400, 275); ctx.textAlign = 'left'; }
+animFrame = requestAnimationFrame(loop);
+}
+animFrame = requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
