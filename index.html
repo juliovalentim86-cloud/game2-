@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meu Friv Clássico</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            background-color: #6a0dad;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            color: white;
+            margin: 0;
+            padding: 15px;
+            touch-action: manipulation;
+        }
+        h1 {
+            margin: 5px 0 15px 0;
+            font-size: 24px;
+            text-shadow: 2px 2px 0 #3b0066;
+        }
+        .upload-box {
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 2px dashed #ffcc00;
+            border-radius: 12px;
+            padding: 15px;
+            max-width: 500px;
+            margin: 0 auto 20px auto;
+        }
+        .btn-upload {
+            background-color: #00cc66;
+            color: white;
+            font-weight: bold;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-block;
+            box-shadow: 0 4px 0 #008040;
+            margin-top: 8px;
+        }
+        .btn-upload:hover {
+            background-color: #00e673;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .grade-jogos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .icone-jogo {
+            background-color: #ffcc00;
+            color: #333;
+            border-radius: 12px;
+            padding: 15px 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #cc9900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 65px;
+        }
+        .icone-jogo:hover {
+            transform: scale(1.05);
+            background-color: #ffe066;
+        }
+        #tela-jogo {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .barra-topo {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        button.topo-btn {
+            background: #ff3333;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #b30000;
+        }
+        button.toggle-ctrl {
+            background: #0099ff;
+            box-shadow: 0 3px 0 #005c99;
+        }
+        #player {
+            width: 100%;
+            height: 55vh;
+            max-height: 550px;
+            background: black;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+        }
+        #gamepad {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 15px;
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 55px);
+            grid-template-rows: repeat(3, 55px);
+            gap: 5px;
+        }
+        .btn-ctrl {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .btn-ctrl:active, .btn-ctrl.ativo {
+            background: #ffcc00;
+            color: #333;
+            border-color: #ffcc00;
+            transform: scale(0.95);
+        }
+        .vazio {
+            visibility: hidden;
+        }
+        .acoes {
+            display: grid;
+            grid-template-columns: repeat(2, 65px);
+            gap: 10px;
+        }
+        .btn-acao {
+            height: 65px;
+            border-radius: 50%;
+            font-size: 16px;
+        }
+        .btn-espaco {
+            grid-column: span 2;
+            border-radius: 12px;
+            height: 45px;
+            font-size: 14px;
+        }
+    </style>
+    <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+</head>
+<body>
+
+    <h1>🎮 Nosso Friv Clássico</h1>
+
+    <div id="menu-principal">
+        <div class="upload-box">
+            <div>Carregar arquivo <strong>.swf</strong> do dispositivo:</div>
+            <label for="arquivo-swf" class="btn-upload">📂 Selecionar e Jogar Agora</label>
+            <input type="file" id="arquivo-swf" accept=".swf" onchange="carregarArquivoLocal(event)">
+        </div>
+
+        <div class="grade-jogos">
+            <div class="icone-jogo" onclick="abrirJogoUrl('jogos/jogo1.swf')">Jogo 1</div>
+            <div class="icone-jogo" onclick="abrirJogoUrl('jogos/jogo2.swf')">Jogo 2</div>
+            <div class="icone-jogo" onclick="abrirJogoUrl('jogos/jogo3.swf')">Jogo 3</div>
+        </div>
+    </div>
+
+    <div id="tela-jogo">
+        <div class="barra-topo">
+            <button class="topo-btn" onclick="voltarMenu()">⬅ Voltar</button>
+            <button class="topo-btn toggle-ctrl" onclick="alternarControles()">🎮 Ocultar/Mostrar Controles</button>
+        </div>
+
+        <div id="player"></div>
+
+        <div id="gamepad">
+            <div class="dpad">
+                <div class="vazio"></div>
+                <div class="btn-ctrl" data-key="ArrowUp" data-code="ArrowUp" data-keycode="38">▲</div>
+                <div class="vazio"></div>
+                <div class="btn-ctrl" data-key="ArrowLeft" data-code="ArrowLeft" data-keycode="37">◀</div>
+                <div class="vazio"></div>
+                <div class="btn-ctrl" data-key="ArrowRight" data-code="ArrowRight" data-keycode="39">▶</div>
+                <div class="vazio"></div>
+                <div class="btn-ctrl" data-key="ArrowDown" data-code="ArrowDown" data-keycode="40">▼</div>
+                <div class="vazio"></div>
+            </div>
+
+            <div class="acoes">
+                <div class="btn-ctrl btn-acao" data-key="z" data-code="KeyZ" data-keycode="90">Z</div>
+                <div class="btn-ctrl btn-acao" data-key="x" data-code="KeyX" data-keycode="88">X</div>
+                <div class="btn-ctrl btn-espaco" data-key=" " data-code="Space" data-keycode="32">ESPAÇO</div>
+                <div class="btn-ctrl btn-espaco" data-key="Enter" data-code="Enter" data-keycode="13">ENTER</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let playerAtual = null;
+
+        function iniciarRuffle() {
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('tela-jogo').style.display = 'block';
+
+            const ruffle = window.RufflePlayer.newest();
+            playerAtual = ruffle.createPlayer();
+            playerAtual.style.width = "100%";
+            playerAtual.style.height = "100%";
+
+            const container = document.getElementById('player');
+            container.innerHTML = '';
+            container.appendChild(playerAtual);
+            return playerAtual;
+        }
+
+        function carregarArquivoLocal(event) {
+            const arquivo = event.target.files[0];
+            if (!arquivo) return;
+
+            const leitor = new FileReader();
+            leitor.onload = function(e) {
+                const player = iniciarRuffle();
+                player.load({
+                    data: e.target.result,
+                    swfFileName: arquivo.name
+                });
+            };
+            leitor.readAsArrayBuffer(arquivo);
+        }
+
+        function abrirJogoUrl(caminhoSwf) {
+            const player = iniciarRuffle();
+            player.load(caminhoSwf);
+        }
+
+        function voltarMenu() {
+            document.getElementById('player').innerHTML = '';
+            playerAtual = null;
+            document.getElementById('tela-jogo').style.display = 'none';
+            document.getElementById('menu-principal').style.display = 'block';
+            document.getElementById('arquivo-swf').value = '';
+        }
+
+        function alternarControles() {
+            const pad = document.getElementById('gamepad');
+            pad.style.display = pad.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function dispararTecla(tipo, btn) {
+            if (!playerAtual) return;
+            playerAtual.focus();
+
+            const evento = new KeyboardEvent(tipo, {
+                key: btn.dataset.key,
+                code: btn.dataset.code,
+                keyCode: parseInt(btn.dataset.keycode),
+                which: parseInt(btn.dataset.keycode),
+                bubbles: true,
+                cancelable: true
+            });
+
+            playerAtual.dispatchEvent(evento);
+            document.dispatchEvent(evento);
+        }
+
+        document.querySelectorAll('.btn-ctrl').forEach(btn => {
+            const apertar = (e) => {
+                e.preventDefault();
+                btn.classList.add('ativo');
+                dispararTecla('keydown', btn);
+            };
+            const soltar = (e) => {
+                e.preventDefault();
+                btn.classList.remove('ativo');
+                dispararTecla('keyup', btn);
+            };
+
+            btn.addEventListener('touchstart', apertar, { passive: false });
+            btn.addEventListener('touchend', soltar, { passive: false });
+            btn.addEventListener('touchcancel', soltar, { passive: false });
+
+            btn.addEventListener('mousedown', apertar);
+            btn.addEventListener('mouseup', soltar);
+            btn.addEventListener('mouseleave', soltar);
+        });
+    </script>
+
+</body>
+</html>
