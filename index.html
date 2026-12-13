@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FRIV Clássico - Retrô</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body { background: radial-gradient(circle at center, #7b2cbf 0%, #3c096c 60%, #10002b 100%); background-attachment: fixed; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 15px; }
+body.travado { overflow: hidden; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: 1040px; margin-bottom: 12px; background: rgba(0,0,0,0.35); padding: 10px 20px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.15); }
+.logo { font-size: 36px; font-weight: 900; letter-spacing: 3px; background: linear-gradient(180deg, #ffe600 0%, #ff7b00 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 #7a2800); }
+.subtitle { font-size: 13px; color: #e0aaff; }
+.grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; width: 100%; max-width: 1040px; background: rgba(255,255,255,0.08); padding: 14px; border-radius: 18px; border: 3px solid rgba(255,255,255,0.2); box-shadow: 0 12px 35px rgba(0,0,0,0.5); }
+.tile { aspect-ratio: 1 / 1; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; border: 3px solid rgba(255,255,255,0.45); box-shadow: 0 4px 10px rgba(0,0,0,0.35); text-align: center; padding: 4px; }
+.tile:hover { transform: scale(1.1); z-index: 10; border-color: #ffe600; box-shadow: 0 0 18px #ffe600; }
+.tile .icon { font-size: 32px; line-height: 1.1; }
+.tile .name { font-size: 10px; font-weight: 800; margin-top: 4px; text-shadow: 1px 1px 2px #000; line-height: 1.1; }
+#gameModal { display: none; position: fixed; inset: 0; background: rgba(10,0,25,0.96); z-index: 100; flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); overflow: hidden; }
+.modal-header { width: 100%; max-width: 900px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; margin-bottom: 8px; background: #240046; padding: 8px 12px; border-radius: 12px; border: 2px solid #9d4edd; }
+.modal-title { font-size: 18px; font-weight: 800; color: #ffbe0b; }
+.btn { background: #ff006e; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 13px; margin-left: 4px; }
+.btn:hover { filter: brightness(1.15); }
+.btn-secondary { background: #3a86ff; }
+#swfBox { position: relative; width: 100%; max-width: 900px; flex: 1 1 auto; min-height: 180px; background: #000; border: 4px solid #ffbe0b; border-radius: 12px; overflow: hidden; }
+.controls-bar { margin-top: 8px; background: rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 10px; font-size: 12px; text-align: center; max-width: 900px; width: 100%; }
+#startOverlay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; background: rgba(10,0,25,0.6); color: #ffbe0b; font-size: 22px; font-weight: 800; cursor: pointer; text-shadow: 0 2px 6px #000; }
+#gamepad { display: none; justify-content: space-between; align-items: center; width: 100%; max-width: 900px; margin-top: 8px; padding: 8px 12px; background: rgba(255,255,255,0.08); border-radius: 14px; touch-action: none; }
+.dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 4px; }
+.acoes { display: grid; grid-template-columns: repeat(2, 60px); gap: 8px; }
+.bc { background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.5); color: #fff; font-weight: 800; border-radius: 12px; display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; font-size: 16px; }
+.bc.ativo { background: #ffcc00; color: #333; border-color: #ffcc00; }
+.bc.acao { height: 60px; border-radius: 50%; }
+.bc.largo { grid-column: span 2; height: 38px; font-size: 13px; }
+.vazio { visibility: hidden; }
+#modoBtn { grid-column: 2; grid-row: 2; font-size: 11px; }
+@media (max-height: 640px) { .controls-bar { display: none; } .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); } .bc.acao { height: 52px; } }
+</style>
+<script>
+window.RufflePlayer = window.RufflePlayer || {};
+window.RufflePlayer.config = { autoplay: "on", unmuteOverlay: "hidden", splashScreen: false, quality: "high" };
+</script>
+<script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+</head>
+<body>
+
+<header>
+<div>
+<div class="logo">FRIV</div>
+<div class="subtitle">Clássicos Retrô — clique em um jogo para jogar</div>
+</div>
+<div style="text-align:right; font-size:12px; color:#ffd166;">Jogos originais em Flash<br>(rodando com Ruffle)</div>
+</header>
+
+<div class="grid-container" id="grid"></div>
+
+<div id="gameModal">
+<div class="modal-header">
+<div class="modal-title" id="modalTitle">Jogo</div>
+<div>
+<button class="btn btn-secondary" id="padBtn" onclick="togglePad()">🎮 Controles</button>
+<button class="btn btn-secondary" onclick="restartCurrentGame()">Reiniciar</button>
+<button class="btn" onclick="closeGame()">Voltar ao Menu</button>
+</div>
+</div>
+<div id="swfBox"></div>
+<div id="gamepad">
+<div class="dpad">
+<div class="vazio"></div><div class="bc" data-dir="up">▲</div><div class="vazio"></div>
+<div class="bc" data-dir="left">◀</div><div class="bc" id="modoBtn">SETAS</div><div class="bc" data-dir="right">▶</div>
+<div class="vazio"></div><div class="bc" data-dir="down">▼</div><div class="vazio"></div>
+</div>
+<div class="acoes">
+<div class="bc acao" data-code="KeyZ" data-key="z" data-kc="90">Z</div>
+<div class="bc acao" data-code="KeyX" data-key="x" data-kc="88">X</div>
+<div class="bc largo" data-code="Space" data-key=" " data-kc="32">ESPAÇO</div>
+<div class="bc largo" data-code="Enter" data-key="Enter" data-kc="13">ENTER</div>
+</div>
+</div>
+<div class="controls-bar" id="controlsInfo"></div>
+</div>
+
+<script>
+const T = 'Teclado: <b>Setas</b> (teste também <b>Espaço</b>, <b>Z</b>, <b>X</b>). No celular use os botões da tela.';
+const M = 'Use o <b>mouse</b> (ou toque na tela) para jogar.';
+const gamesList = [
+{ name: 'Papa Louie', icon: '🍕👨‍🍳', color: '#e76f51', swf: 'jogos/papalouie1.swf', info: T },
+{ name: 'Papa Louie 2', icon: '🍔👨‍🍳', color: '#d65a31', swf: 'jogos/papalouie2.swf', info: T },
+{ name: "Papa's Pizzeria", icon: '🍕🔥', color: '#c1121f', swf: 'jogos/papaspizzeria.swf', info: M, mouse: true },
+{ name: "Papa's Burgeria", icon: '🍔🥬', color: '#e85d04', swf: 'jogos/papasburgeria.swf', info: M, mouse: true },
+{ name: "Papa's Hot Doggeria", icon: '🌭🥤', color: '#d00000', swf: 'jogos/papashotdoggeria.swf', info: M, mouse: true },
+{ name: "Papa's Pancakeria", icon: '🥞🍓', color: '#f48c06', swf: 'jogos/papaspancakeria.swf', info: M, mouse: true },
+{ name: "Papa's Freezeria", icon: '🍨🧊', color: '#4895ef', swf: 'jogos/papasfreezeria.swf', info: M, mouse: true },
+{ name: "Papa's Cupcakeria", icon: '🧁🎀', color: '#ff70a6', swf: 'jogos/papascupcakeria.swf', info: M, mouse: true },
+{ name: "Papa's Donuteria", icon: '🍩🌈', color: '#f72585', swf: 'jogos/papasdonuteria.swf', info: M, mouse: true },
+{ name: "Papa's Bakeria", icon: '🥧🍰', color: '#9c6644', swf: 'jogos/papasbakeria.swf', info: M, mouse: true },
+{ name: "Papa's Scooperia", icon: '🍦🍒', color: '#7209b7', swf: 'jogos/papasscooperia.swf', info: M, mouse: true },
+{ name: 'Red Ball', icon: '🔴😄', color: '#d62828', swf: 'jogos/redball.swf', info: T },
+{ name: 'Moto X3M 2', icon: '🏍️🔥', color: '#f94144', swf: 'jogos/motox3m2.swf', info: T },
+{ name: 'Wheely', icon: '🚗❤️', color: '#ef233c', swf: 'jogos/wheely.swf', info: T },
+{ name: 'Mini Dash', icon: '🟡⚙️', color: 'linear-gradient(135deg,#ffbe0b,#fb5607)', swf: 'jogos/minidash.swf', info: T },
+{ name: 'Fancy Pants World', icon: '🏃‍♂️🟧', color: '#fb8500', swf: 'jogos/fancypants.swf', info: T },
+{ name: 'Fireboy & Watergirl: Floresta', icon: '🔥💧', color: 'linear-gradient(135deg,#e63946,#1d3557)', swf: 'jogos/fireboy-forest.swf', info: '🔥 Fireboy: <b>Setas</b> &nbsp;|&nbsp; 💧 Watergirl: <b>A W D</b>. No celular, use o botão <b>SETAS/WASD</b> do controle para trocar.', wasd: true },
+{ name: 'Bad Ice Cream', icon: '🍦🧊', color: 'linear-gradient(135deg,#ff70a6,#4cc9f0)', swf: 'jogos/badicecream.swf', info: T },
+{ name: 'Bloxorz', icon: '🧊🕳️', color: '#5e60ce', swf: 'jogos/bloxorz.swf', info: T },
+{ name: 'Snail Bob', icon: '🐌🌿', color: '#6a994e', swf: 'jogos/snailbob.swf', info: M, mouse: true },
+{ name: 'Truck Loader 4', icon: '🚛📦', color: 'linear-gradient(135deg,#ffb703,#023047)', swf: 'jogos/truckloader4.swf', info: T },
+{ name: 'Home Sheep Home', icon: '🐑🏠', color: '#52b788', swf: 'jogos/homesheephome.swf', info: T },
+{ name: 'The Milk Quest', icon: '🥛🐄', color: '#8ecae6', swf: 'jogos/milkquest.swf', info: T },
+{ name: 'Pheus and Mor', icon: '⛓️👻', color: '#6d597a', swf: 'jogos/pheusmor.swf', info: T },
+{ name: 'Little Wheel', icon: '⚙️🌍', color: '#2a9d8f', swf: 'jogos/littlewheel.swf', info: T },
+{ name: 'Farafalla', icon: '🦋🌸', color: '#c77dff', swf: 'jogos/farafalla.swf', info: T },
+{ name: 'WaterSons', icon: '💧👦', color: '#0096c7', swf: 'jogos/watersons.swf', info: T, wasd: true }
+];
+
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const grid = document.getElementById('grid');
+const modal = document.getElementById('gameModal');
+const modalTitle = document.getElementById('modalTitle');
+const controlsInfo = document.getElementById('controlsInfo');
+const swfBox = document.getElementById('swfBox');
+const gamepad = document.getElementById('gamepad');
+const modoBtn = document.getElementById('modoBtn');
+let swfPlayer = null;
+let currentGame = null;
+let modo = 'setas';
+
+gamesList.forEach(g => {
+const div = document.createElement('div');
+div.className = 'tile';
+div.style.background = g.color;
+div.innerHTML = '<div class="icon">' + g.icon + '</div><div class="name">' + g.name + '</div>';
+div.onclick = () => openGame(g);
+grid.appendChild(div);
+});
+
+function openGame(game) {
+currentGame = game;
+modalTitle.textContent = game.icon + ' ' + game.name;
+modal.style.display = 'flex';
+document.body.classList.add('travado');
+startGame(game);
+}
+
+function closeGame() {
+currentGame = null;
+stopSwf();
+modal.style.display = 'none';
+document.body.classList.remove('travado');
+}
+
+function restartCurrentGame() {
+if (currentGame) startGame(currentGame);
+}
+
+function stopSwf() {
+if (swfPlayer) { try { swfPlayer.remove(); } catch (e) {} swfPlayer = null; }
+swfBox.innerHTML = '';
+}
+
+function ajustarPad(mostrar) {
+gamepad.style.display = mostrar ? 'flex' : 'none';
+}
+
+function startGame(game) {
+stopSwf();
+modo = 'setas';
+modoBtn.textContent = 'SETAS';
+modoBtn.style.visibility = game.wasd ? 'visible' : 'hidden';
+controlsInfo.innerHTML = game.info;
+ajustarPad(isTouch && !game.mouse);
+if (!window.RufflePlayer || !window.RufflePlayer.newest) {
+swfBox.innerHTML = '<p style="padding:15%;text-align:center;color:#ffbe0b">Não foi possível carregar o Ruffle. Abra o site pelo link do GitHub Pages, com internet.</p>';
+return;
+}
+swfBox.innerHTML = '<p style="padding:15%;text-align:center;color:#ffbe0b">Carregando jogo... jogos grandes podem demorar um pouco.</p>';
+const ruffle = window.RufflePlayer.newest();
+const player = ruffle.createPlayer();
+swfPlayer = player;
+player.style.width = '100%';
+player.style.height = '100%';
+player.setAttribute('tabindex', '0');
+swfBox.innerHTML = '';
+swfBox.appendChild(player);
+foiAtivado = false;
+const ov = document.createElement('div');
+ov.id = 'startOverlay';
+ov.innerHTML = '▶ Clique aqui (ou aperte uma tecla)<br>para começar a jogar';
+ov.addEventListener('click', e => { e.stopPropagation(); ativar(); });
+swfBox.appendChild(ov);
+player.focus();
+['loadedmetadata', 'loadeddata'].forEach(ev => player.addEventListener(ev, () => { if (swfPlayer === player) reforcarFoco(); }));
+[1500, 4000].forEach(t => setTimeout(() => { if (swfPlayer === player && !foiAtivado) reforcarFoco(); }, t));
+const r = player.load({ url: game.swf, autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false });
+if (r && r.then) {
+r.then(() => { if (swfPlayer === player) reforcarFoco(); })
+.catch(() => { if (swfPlayer === player) swfBox.innerHTML = '<p style="padding:15%;text-align:center;color:#ff595e">Erro ao carregar este jogo.</p>'; });
+}
+}
+
+function togglePad() {
+ajustarPad(gamepad.style.display !== 'flex');
+reforcarFoco();
+}
+
+/* Teclado: o jogo precisa receber um "foco novo" depois de carregar (igual ao que acontecia ao abrir o controle) */
+let foiAtivado = false;
+function reforcarFoco() {
+if (!swfPlayer) return;
+try { swfPlayer.blur(); } catch (e) {}
+swfPlayer.focus();
+}
+function ativar() {
+if (!swfPlayer) return;
+foiAtivado = true;
+const ov = document.getElementById('startOverlay');
+if (ov) ov.remove();
+if (gamepad.style.display !== 'flex') {
+ajustarPad(true);
+requestAnimationFrame(() => { ajustarPad(false); reforcarFoco(); });
+}
+reforcarFoco();
+}
+function focarJogo() {
+if (!swfPlayer) return;
+if (document.getElementById('startOverlay')) { ativar(); return; }
+if (!foiAtivado) { foiAtivado = true; reforcarFoco(); }
+else if (document.activeElement !== swfPlayer) swfPlayer.focus();
+}
+swfBox.addEventListener('pointerdown', () => { foiAtivado = true; reforcarFoco(); });
+window.addEventListener('keydown', focarJogo, true);
+document.querySelectorAll('.modal-header .btn').forEach(b => b.addEventListener('click', () => setTimeout(focarJogo, 0)));
+
+/* Controles de toque */
+const DIR = {
+up:    { setas: ['ArrowUp', 38],    wasd: ['KeyW', 87] },
+down:  { setas: ['ArrowDown', 40],  wasd: ['KeyS', 83] },
+left:  { setas: ['ArrowLeft', 37],  wasd: ['KeyA', 65] },
+right: { setas: ['ArrowRight', 39], wasd: ['KeyD', 68] }
+};
+function keyName(code) {
+if (code.startsWith('Arrow')) return code;
+if (code.startsWith('Key')) return code.slice(3).toLowerCase();
+return code;
+}
+function enviarTecla(tipo, code, kc, key) {
+if (!swfPlayer) return;
+const alvo = (swfPlayer.shadowRoot && swfPlayer.shadowRoot.querySelector('canvas')) || swfPlayer;
+const ev = new KeyboardEvent(tipo, { key: key, code: code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true });
+try {
+if (ev.keyCode !== kc) Object.defineProperty(ev, 'keyCode', { get: () => kc });
+if (ev.which !== kc) Object.defineProperty(ev, 'which', { get: () => kc });
+} catch (e) {}
+alvo.dispatchEvent(ev);
+}
+function infoTecla(btn) {
+if (btn.dataset.dir) {
+const d = DIR[btn.dataset.dir][modo];
+return { code: d[0], kc: d[1], key: keyName(d[0]) };
+}
+return { code: btn.dataset.code, kc: parseInt(btn.dataset.kc), key: btn.dataset.key };
+}
+document.querySelectorAll('#gamepad .bc[data-dir], #gamepad .bc[data-code]').forEach(btn => {
+let ativa = null;
+const soltar = () => {
+if (!ativa) return;
+btn.classList.remove('ativo');
+enviarTecla('keyup', ativa.code, ativa.kc, ativa.key);
+ativa = null;
+};
+btn.addEventListener('pointerdown', e => {
+e.preventDefault();
+try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+if (ativa) return;
+ativa = infoTecla(btn);
+btn.classList.add('ativo');
+if (swfPlayer) swfPlayer.focus();
+enviarTecla('keydown', ativa.code, ativa.kc, ativa.key);
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, soltar));
+btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+modoBtn.addEventListener('click', () => {
+modo = modo === 'setas' ? 'wasd' : 'setas';
+modoBtn.textContent = modo === 'setas' ? 'SETAS' : 'WASD';
+});
+gamepad.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>
